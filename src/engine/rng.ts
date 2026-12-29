@@ -51,15 +51,18 @@ function pick<T>(list: readonly T[], rng: Rng): T {
 
 /** 枠を確率で選び、枠内から均等に1体選ぶ。 */
 export function drawCharacterId(pools: readonly RatePool[], rng: Rng = Math.random): string {
-  const candidates = pools.filter((pool) => pool.rate > 0);
-  const total = candidates.reduce((sum, pool) => sum + pool.rate, 0);
+  // 試算で大量に呼ぶため配列は作らない
+  let total = 0;
+  for (const pool of pools) if (pool.rate > 0) total += pool.rate;
   let remaining = rng() * total;
-  for (const pool of candidates) {
+  let last: RatePool | undefined;
+  for (const pool of pools) {
+    if (!(pool.rate > 0)) continue;
     remaining -= pool.rate;
     if (remaining < 0) return pick(pool.characterIds, rng);
+    last = pool;
   }
   // 浮動小数の誤差で抜けた場合は末尾の枠
-  const last = candidates[candidates.length - 1];
   if (!last) throw new Error('抽選枠が空');
   return pick(last.characterIds, rng);
 }
@@ -77,6 +80,26 @@ export function getHoshidamaPools(config: GachaConfig = GACHA_2027): {
   return { all, limited };
 }
 
+interface HoshidamaLookup {
+  rarities: ReadonlyMap<string, number>;
+  pools: ReturnType<typeof getHoshidamaPools>;
+}
+
+/** 設定は読み取り専用なので、参照テーブルは設定ごとに1回だけ作る */
+const hoshidamaLookups = new WeakMap<GachaConfig, HoshidamaLookup>();
+
+function getHoshidamaLookup(config: GachaConfig): HoshidamaLookup {
+  let lookup = hoshidamaLookups.get(config);
+  if (!lookup) {
+    lookup = {
+      rarities: new Map(config.characters.map((c) => [c.id, c.rarity])),
+      pools: getHoshidamaPools(config),
+    };
+    hoshidamaLookups.set(config, lookup);
+  }
+  return lookup;
+}
+
 function resolveHoshidama(
   characterIds: readonly string[],
   startCount: number,
@@ -84,8 +107,7 @@ function resolveHoshidama(
   config: GachaConfig,
 ): { results: HoshidamaResult[]; count: number } {
   const { threshold, countRarity, timing, carryOver, kyupiinRate } = config.hoshidama;
-  const characters = new Map(config.characters.map((c) => [c.id, c]));
-  const pools = getHoshidamaPools(config);
+  const { rarities, pools } = getHoshidamaLookup(config);
   const results: HoshidamaResult[] = [];
   let count = startCount;
 
@@ -96,7 +118,7 @@ function resolveHoshidama(
   };
 
   characterIds.forEach((id, index) => {
-    if (characters.get(id)?.rarity !== countRarity) return;
+    if (rarities.get(id) !== countRarity) return;
     count += 1;
     if (timing === 'immediate' && count >= threshold) {
       trigger(index);
