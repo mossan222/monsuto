@@ -2,6 +2,7 @@ import './styles/main.css';
 import { GACHA_2027 } from './data/gacha2027';
 import { gachaStore } from './state/store';
 import type { GachaState, RateMode } from './state/store';
+import { AnalyticsView } from './ui/analyticsView';
 import { gachaAudio } from './ui/audio';
 import { escapeHtml, formatYen } from './ui/catalog';
 import { PullStage } from './ui/pullStage';
@@ -138,6 +139,8 @@ function bootstrap(): void {
 
         <div data-panel-mount></div>
       </main>
+
+      <div data-analytics-mount></div>
     </div>
   `;
 
@@ -165,6 +168,7 @@ function bootstrap(): void {
   const resetBtn = app.querySelector<HTMLButtonElement>('[data-reset]')!;
   const stageMount = app.querySelector<HTMLElement>('[data-stage-mount]')!;
   const panelMount = app.querySelector<HTMLElement>('[data-panel-mount]')!;
+  const analyticsMount = app.querySelector<HTMLElement>('[data-analytics-mount]')!;
 
   // コンポーネント初期化
   const resultView = new ResultView({
@@ -172,6 +176,8 @@ function bootstrap(): void {
       void executePull(kind);
     },
   });
+
+  const analyticsView = new AnalyticsView();
 
   const pullStage = new PullStage({
     onPullTrigger: () => {
@@ -183,6 +189,7 @@ function bootstrap(): void {
 
   stageMount.appendChild(pullStage.element);
   panelMount.appendChild(resultView.panelElement);
+  analyticsMount.appendChild(analyticsView.element);
 
   const setPullMode = (mode: 'single' | 'ten') => {
     pullMode = mode;
@@ -237,6 +244,7 @@ function bootstrap(): void {
   const renderAll = (state: GachaState) => {
     renderHud(state);
     resultView.renderPanel(state);
+    analyticsView.render(state);
   };
 
   // ガチャ実行ハンドラ
