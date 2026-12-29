@@ -49,6 +49,7 @@ const DEFAULT_ORBS = 500;
 const DEFAULT_TRIALS = 5000;
 const MIN_ORBS = 5;
 const MAX_ORBS = 10000;
+const SHARE_URL = 'https://monsuto.vercel.app/';
 
 /** 運ラベルに対応するスタイルクラスを返す */
 function getLuckBadgeClass(label: LuckLabel): string {
@@ -466,6 +467,7 @@ export class AnalyticsView {
       `サーティーン: ${thirteenCount}体 / 正月枠: ${nyTotal}体（メビウス${mebiusNy}・久遠${kuonNy}）`,
       `限定合計: ${limitedTotal}体 / 運スコア: ${luckText}`,
       '#モンスト #超獣神祭2027 #新春ガチャシミュレーター',
+      SHARE_URL,
     ].join('\n');
   }
 
